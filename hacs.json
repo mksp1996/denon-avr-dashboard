@@ -1,5 +1,5 @@
 {
   "name": "Denon AVR Dashboard",
-  "filename": "denon-avr-dashboard.js",
+  "homeassistant": "2026.3.0",
   "render_readme": true
 }

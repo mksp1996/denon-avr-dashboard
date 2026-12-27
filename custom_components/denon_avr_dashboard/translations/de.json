@@ -1,0 +1,21 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Denon AVR Fernbedienung",
+        "description": "Der Receiver kann automatisch erkannt werden. Optional kannst du vorhandene Entitäten auswählen. Es werden keine neuen Entitäten erstellt.",
+        "data": {"receiver": "AV-Receiver (optional)", "extra_entities": "Weitere vorhandene Entitäten (optional)"}
+      }
+    },
+    "abort": {"already_configured": "Das Denon AVR Dashboard ist bereits eingerichtet."}
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Fernbedienung konfigurieren",
+        "description": "Leer lassen für automatische Receiver-Erkennung. HEOS oder Einstellungen anderer Geräte können ergänzt werden.",
+        "data": {"receiver": "AV-Receiver (optional)", "extra_entities": "Weitere vorhandene Entitäten (optional)"}
+      }
+    }
+  }
+}

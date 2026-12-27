@@ -1,8 +1,0 @@
-title: Denon AVR
-views:
-  - title: Receiver
-    path: receiver
-    icon: mdi:audio-video
-    type: panel
-    cards:
-      - type: custom:denon-avr-dashboard

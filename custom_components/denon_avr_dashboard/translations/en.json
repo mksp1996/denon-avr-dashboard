@@ -1,0 +1,21 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Denon AVR Remote",
+        "description": "The receiver can be detected automatically. Optionally select existing entities. No new entities are created.",
+        "data": {"receiver": "AV receiver (optional)", "extra_entities": "Additional existing entities (optional)"}
+      }
+    },
+    "abort": {"already_configured": "The Denon AVR Dashboard is already configured."}
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure remote",
+        "description": "Leave the receiver empty for automatic discovery; add HEOS or other existing controls if needed.",
+        "data": {"receiver": "AV receiver (optional)", "extra_entities": "Additional existing entities (optional)"}
+      }
+    }
+  }
+}

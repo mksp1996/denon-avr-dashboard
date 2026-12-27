@@ -1,0 +1,12 @@
+{
+  "domain": "denon_avr_dashboard",
+  "name": "Denon AVR Dashboard",
+  "codeowners": ["@mksp1996"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "panel_custom"],
+  "documentation": "https://github.com/mksp1996/denon-avr-dashboard",
+  "integration_type": "service",
+  "issue_tracker": "https://github.com/mksp1996/denon-avr-dashboard/issues",
+  "requirements": [],
+  "version": "2.0.0"
+}

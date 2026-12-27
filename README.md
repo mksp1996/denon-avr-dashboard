@@ -1,81 +1,74 @@
-# Denon AVR Dashboard
+# Denon AVR Dashboard · 2.0.0
 
-Eine HACS-Frontend-Erweiterung für bestehende Denon- und Marantz-Receiver in Home Assistant. Entwickelt für die Integration **Denon & Marantz AVR** (z. B. AVR-S660H).
+**Eigenständige Home-Assistant-Integration (HACS) mit fest integriertem Fernbedienungsdashboard.** Für bereits eingerichtete Denon- und Marantz-Receiver, beispielsweise den AVR-S660H über „Denon & Marantz AVR“.
 
-**Keine zusätzlichen Geräte, Entitäten, Helfer, Sensoren oder Dienste.** Die Erweiterung greift ausschließlich über die bestehende, angemeldete Home-Assistant-Sitzung auf vorhandene Entitäten zu. Sie verbindet sich nicht direkt mit dem Receiver, benötigt keine Zugangsdaten und verwendet keine externen Bibliotheken.
+Die Integration fügt automatisch den Menüpunkt **Denon AVR** in der Seitenleiste hinzu. Sie ist keine Lovelace-Karte und benötigt weder Dashboard-YAML noch Ressourcen-Konfiguration.
 
-## Funktionen
+## Fernbedienung
 
-- Receiver automatisch erkennen oder im visuellen Karteneditor auswählen.
-- Hauptsteuerung: Ein/Aus, Quelle, Klangmodus, Lautstärke, Stummschaltung, Details.
-- Lautsprecherkanäle und Pegel, Audyssey/MultEQ, Dialog, Delay, Restorer, EQ, Bluetooth, ECO, Quick Select, Sleep-Timer und weitere Einstellungen – **sofern die jeweiligen Entitäten bereits vorhanden sind**.
-- HEOS und weitere Media Player am selben Gerät (oder explizit ergänzte Player).
-- Nach Geräte-ID dynamisch gruppierte Entitäten; umbenannte Entitäten bleiben zugeordnet.
-- Responsive Oberfläche für Desktop, Smartphone und Tablet; unterstützt das Home-Assistant-Theme.
-- Nicht verfügbare Entitäten werden angezeigt, aber können nicht gesteuert werden. Deaktivierte Entitäten werden nicht aktiviert oder erstellt.
+Die Bedienoberfläche ist einer digitalen AV-Fernbedienung nachempfunden:
+
+- Zentrales Receiver-Display mit Quelle, Klangmodus, Zustand und Lautstärke.
+- Große Power-Taste, direkte Eingangstasten und Klangmodus-Tasten.
+- Lautstärke-Rocker, Stummschaltung, Schieberegler.
+- Schnellwahl (Quick Select) und HEOS-Wiedergabetasten, sofern verfügbar.
+- Rechts neben der Fernbedienung (mobil darunter): vorhandene Lautsprecherpegel, Audyssey/MultEQ, Dialog, Delay, Restorer, EQ, Bluetooth, ECO, Sleep-Timer und weitere Einstellungen.
+- Live-Status und native Home-Assistant-Detaildialoge.
+
+**Keine neuen Geräte, Receiver-Entitäten, Helfer, Sensoren oder Dienste.** Die Erweiterung nutzt ausschließlich bestehende Home-Assistant-Entitäten und die regulären HA-Dienste. Sie kommuniziert nicht direkt mit dem Receiver, benötigt keine separaten Zugangsdaten und verwendet keine externe Cloud.
+
+Nur die bereits von den vorhandenen Entitäten unterstützten Funktionen werden angezeigt bzw. freigegeben. Deaktivierte Entitäten werden niemals automatisch aktiviert. Standardmäßige HACS-Updateverwaltung für das Repository ist davon unabhängig.
 
 ## Installation über HACS
 
-1. HACS öffnen → Menü ⋮ → Benutzerdefinierte Repositories.
-2. Repository: `https://github.com/mksp1996/denon-avr-dashboard`
-3. Kategorie: **Dashboard** (in älteren Versionen Lovelace/Plugin).
-4. Hinzufügen und **Denon AVR Dashboard** herunterladen.
-5. Browser/App gegebenenfalls neu laden. Falls HACS die Ressource nicht automatisch registriert, unter Einstellungen → Dashboards → Ressourcen (erfordert erweiterten Modus) eine JavaScript-Modul-Ressource eintragen:
-   `/hacsfiles/denon-avr-dashboard/denon-avr-dashboard.js`
+1. Die bestehende Denon-&-Marantz-AVR-Integration muss eingerichtet sein.
+2. HACS öffnen → Menü ⋮ → Benutzerdefinierte Repositories.
+3. Repository: `https://github.com/mksp1996/denon-avr-dashboard`.
+4. Kategorie **Integration** auswählen (nicht Dashboard).
+5. **Denon AVR Dashboard** herunterladen und Home Assistant neu starten.
+6. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Denon AVR Dashboard**.
+7. Optional aus vorhandenen Media Playern den Receiver auswählen. Leer lassen für die automatische Erkennung. Weitere bestehende Entitäten, etwa separate HEOS-Player, können optional ergänzt werden.
+8. Fertig: **Denon AVR** erscheint in der Seitenleiste. Direkter lokaler Pfad: `/denon-avr`.
 
-### Als eigenes Dashboard in der Seitenleiste
+Die Integration ist für HA ab 2026.3 vorgesehen. Wenn ein Menüpunkt durch persönliche Seitenleisteneinstellungen ausgeblendet ist, aktiviere ihn im Benutzerprofil.
 
-1. Einstellungen → Dashboards → Dashboard hinzufügen → Neues Dashboard von Grund auf.
-2. Name z. B. **Denon AVR**, Icon `mdi:audio-video`, In Seitenleiste anzeigen.
-3. Das Dashboard öffnen → Bearbeiten → Menü ⋮ → Raw-Konfigurationseditor.
-4. Den Inhalt von [dashboard.yaml](dashboard.yaml) vollständig einsetzen und speichern.
+### Migration von Version 1.x
 
-Alternativ eine Karte zu einem vorhandenen Dashboard hinzufügen und im Kartenpicker **Denon AVR Dashboard** suchen. Die Karte enthält die gesamte Bedienoberfläche; kein weiteres Dashboard-Plugin nötig.
+Version 1.x war eine Dashboard-Karte; Version 2.0 ist eine Integration. Solltest du v1 bereits installiert haben:
 
-### Konfiguration
+1. Entferne die alte benutzerdefinierte Karte bzw. das separate YAML-Dashboard und deinstalliere den alten Eintrag in HACS (Kategorie Dashboard). Entferne bei Bedarf die alte Lovelace-Ressource.
+2. Entferne das alte benutzerdefinierte Repository aus HACS, falls es noch als Dashboard geführt wird.
+3. Füge dieselbe Repository-URL erneut mit der Kategorie **Integration** hinzu.
+4. Folge der Installation oben. Die vorhandene Integration **Denon & Marantz AVR** und deren Geräte/Entitäten bleiben unangetastet.
 
-```yaml
-type: custom:denon-avr-dashboard
-```
+## Konfiguration und Entitäten
 
-Wird genau ein passender Hauptreceiver erkannt, wird er verwendet. Bei mehreren Geräten ist eine Auswahl möglich. Im Karteneditor lässt sich ein bestimmter Receiver dauerhaft hinterlegen (empfohlen bei mehreren Geräten).
+Die Einstellungen der Integration lassen sich über **Geräte & Dienste → Denon AVR Dashboard → Konfigurieren** ändern.
 
-```yaml
-type: custom:denon-avr-dashboard
-title: Denon AVR
-entity: media_player.dein_receiver
-entities:
-  - media_player.dein_heos_player
-hide_entities:
-  - switch.dein_ausgeblendeter_schalter
-```
+- **AV-Receiver**: Optional eine bereits existierende `media_player`-Entität auswählen. Bei automatischer Erkennung und mehreren Kandidaten bietet das Panel eine Receiver-Auswahl.
+- **Weitere Entitäten**: Optionale vorhandene Einstellungen oder HEOS-Player, deren Gerätezuordnung vom Receiver abweicht.
 
-Die IDs sind **Platzhalter**, keine neu anzulegenden Entitäten. Ersetze sie durch die IDs aus deinem Home Assistant oder lasse die optionalen Felder weg. `entities` ergänzt existierende, ggf. einem anderen Gerät zugeordnete Entitäten; `hide_entities` blendet Entitäten nur in dieser Karte aus.
+Die Zuordnung der automatischen Steuerelemente erfolgt anhand der Home-Assistant-Geräte-ID, nicht anhand geratener Entitätspräfixe. Zuschaltbare Media-Player-Funktionen werden anhand der Feature-Flags erkannt. `number`, `select`, `switch`, `button` und weitere `media_player`-Entitäten verwenden die bestehenden Dienste. Nicht vorhandene Funktionen werden nicht simuliert; nicht unterstützte Entitäten öffnen gegebenenfalls den Detaildialog.
 
-| Option | Bedeutung |
-|---|---|
-| `title` | Optionaler Titel; sonst Gerätename |
-| `entity` | Vorhandene Media-Player-ID des Hauptreceivers |
-| `entities` | Optionale Liste zusätzlicher vorhandener Entitäten |
-| `hide_entities` | Optionale Liste auszublendender Zusatzentitäten |
-
-## Funktionsweise und Grenzen
-
-Die Karte liest die Geräte- und Entitätsregistrierung und den aktuellen Zustand über `hass`. Gerätezuordnung erfolgt anhand der Geräte-ID, nicht anhand eines erratenen Entitätsnamen-Präfixes. Falls die Registrierungsabfragen für den angemeldeten Benutzer eingeschränkt sind, nutzt die Karte die verfügbaren Frontend-Registrierungsdaten und ermöglicht die manuelle Auswahl/Ergänzung.
-
-Nur von der vorhandenen Integration gemeldete Media-Player-Funktionen und Zustandseigenschaften sind steuerbar. Für bestehende `number`, `select`, `switch`, `button` und weitere `media_player`-Entitäten werden die regulären HA-Dienste aufgerufen. Sonstige Entitäten öffnen den HA-Detaildialog. Die Karte bietet keine zusätzlichen AVR-Protokollfunktionen und aktiviert keine deaktivierten Entitäten. HACS installiert die Frontend-Datei; das Dashboard in der Seitenleiste wird einmalig wie oben eingerichtet.
+Bei eingeschränktem Zugriff auf Geräte-/Entitätsregistrierung können vorhandene Frontend-Registrierungsdaten und explizit ausgewählte Entitäten genutzt werden. Die Berechtigungen der angemeldeten Home-Assistant-Sitzung gelten unverändert.
 
 ## Fehlerbehebung
 
-- Receiver wird nicht erkannt: Im Karteneditor den richtigen vorhandenen Media Player auswählen.
-- Weitere Einstellungen fehlen: Prüfen, ob diese Entitäten aktiviert und demselben HA-Gerät zugeordnet sind. Optional vorhandene IDs in `entities` ergänzen.
-- Karte nicht gefunden: Ressource prüfen und Browser-Cache bzw. App neu laden.
-- Ein Service fehlt oder ein Gerät reagiert nicht: Den Zustand in Home Assistant prüfen. Fehlgeschlagene Aufrufe erscheinen in der Karte.
+- **Kein Receiver erkannt:** In den Integrationseinstellungen die richtige bereits vorhandene Media-Player-Entität auswählen.
+- **Einstellung fehlt:** Prüfen, ob diese Entität im ursprünglichen Gerät aktiviert ist und einen Zustand besitzt; bei Bedarf als weitere Entität ergänzen.
+- **Menü fehlt:** HA neu starten und prüfen, ob die Integration unter Geräte & Dienste eingerichtet wurde. Browser/App neu laden.
+- **Steuerung nicht möglich:** Den Zustand und verfügbaren Dienst der Entität in der ursprünglichen Integration prüfen. Fehlgeschlagene Dienste werden im Panel gemeldet.
 
 ## Entwicklung
 
-Vanilla JavaScript, keine Build-Abhängigkeiten. Tests: `node --test tests/dashboard.test.cjs`. JavaScript-Syntax: `node --check denon-avr-dashboard.js`.
+Backend ohne zusätzliche Abhängigkeiten, Oberfläche in Vanilla JavaScript, keine Build-Schritte.
 
-Version 1.0.0. Lokale Unit- und Mock-Tests ersetzen keinen Test mit einem echten AVR und einem laufenden Home Assistant.
+```bash
+node --check custom_components/denon_avr_dashboard/remote-panel.js
+node --test tests/dashboard.test.cjs
+python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+Die Tests prüfen Zuordnung, Dienstaufrufe, Fernbedienung mit Mock-DOM und Registrierungslebenszyklus des Panels mit HA-Mocks. Ein Live-Test in Home Assistant mit physischem AVR ist noch erforderlich.
 
 Nicht mit Denon, Marantz oder Home Assistant verbunden.
