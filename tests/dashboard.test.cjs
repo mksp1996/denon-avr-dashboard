@@ -22,6 +22,32 @@ test("only same device, enabled existing state, explicit extras allowed; exclusi
  assert.deepEqual(related(states,entities,"media_player.receiver",["number.other","sensor.missing"],["select.audio"]).map(x=>x.entity_id),["media_player.stream","number.center","button.refresh","number.other"]);
 });
 test("no registry: never guesses unrelated entities by prefix",()=>assert.deepEqual(related(states,[],"media_player.receiver"),[]));
+test("Denon AVR Plus discovers its own enabled direct child settings only",()=>{
+ const main="media_player.plus";
+ const sample=Object.fromEntries([
+  state(main,"Receiver"),
+  state("number.renamed","Bass"),
+  state("select.audyssey","MultEQ"),
+  state("select.zone2","Zone 2 Quick Select"),
+  state("switch.disabled","Disabled"),
+  state("switch.hidden","Hidden"),
+  state("number.other_platform","Different integration"),
+  state("number.grandchild","Nested child"),
+  state("number.other_receiver","Other receiver"),
+  state("number.manual","Manual extra"),
+ ].map(s=>[s.entity_id,s]));
+ const e=(entity_id,device_id,platform="denonavr_plus",disabled_by=null)=>({entity_id,device_id,platform,disabled_by});
+ const registry=[e(main,"receiver"),e("number.renamed","audio"),e("select.audyssey","audio"),e("select.zone2","zone2"),
+  e("switch.disabled","audio","denonavr_plus","user"),e("switch.hidden","audio"),e("number.other_platform","audio","another"),
+  e("number.grandchild","nested"),e("number.other_receiver","other-audio"),e("number.missing","audio")];
+ const devs=[{id:"receiver"},{id:"audio",via_device_id:"receiver"},{id:"zone2",via_device_id:"receiver"},
+  {id:"nested",via_device_id:"audio"},{id:"other-audio",via_device_id:"other"}];
+ const result=related(sample,registry,main,["number.renamed","number.manual"],["switch.hidden"],devs);
+ assert.deepEqual(result.map(s=>s.entity_id),["number.renamed","select.audyssey","select.zone2","number.manual"]);
+ assert.deepEqual(related(sample,registry,main,[],[],[]),[]);
+ assert.deepEqual(related(sample,registry.map(e=>e.entity_id===main?{...e,platform:"denonavr"}:e),main,[],[],devs),[]);
+});
+
 test("groups representative settings",()=>{
  assert.equal(group(states["number.center"]),"speaker");
  assert.equal(group(states["select.audio"]),"sound");
@@ -82,4 +108,35 @@ test("remote panel renders a real power button, source keys, mute and existing s
    ["media_player","volume_mute",{is_volume_muted:true,entity_id:main.entity_id}]
  ]);
  assert.ok(card.shadowRoot.find(x=>x.attributes["aria-label"]==="Receiver ausschalten"));
+
+ // A child Zone 2 preset and player must not replace the primary remote controls.
+ const mainPreset=state("select.main_quick_select","Main Quick Select","Main 1",{options:["Main 1","Main 2"]});
+ const zonePreset=state("select.zone2_quick_select","Zone 2 Quick Select","Zone 2 A",{options:["Zone 2 A","Zone 2 B"]});
+ const zonePlayer=state("media_player.zone2_heos","Zone 2 HEOS","on",{supported_features:16384});
+ const bass=state("number.bass","Bass","0",{min:-6,max:6,step:1});
+ const player={...main,attributes:{...main.attributes,supported_features:main.attributes.supported_features+16384}};
+ const entries=[zonePreset,zonePlayer,bass,mainPreset,player];
+ const plusStates=Object.fromEntries(entries.map(s=>[s.entity_id,s]));
+ const plusRegistry=entries.map(s=>({entity_id:s.entity_id,device_id:s===player||s===mainPreset?"receiver":s===bass?"audio":"zone2",platform:"denonavr_plus",disabled_by:null}));
+ const mockedCalls=[];
+ Object.assign(card,{_hass:{states:plusStates,services:{select:{select_option:{}},media_player:{media_play:{}}},callService:async(...a)=>mockedCalls.push(a)},_registryStatus:"ready",_entities:plusRegistry,_devices:[{id:"receiver"},{id:"audio",via_device_id:"receiver"},{id:"zone2",via_device_id:"receiver"}],_config:{entity:player.entity_id},_signature:"",shadowRoot:new MockNode("root")});
+ card.render();
+ const hero=()=>card.shadowRoot.find(x=>x.className==="hero remote");
+ const settings=()=>card.shadowRoot.find(x=>x.className==="config-area");
+ const key=txt=>hero().find(x=>x.tagName==="BUTTON"&&x.textContent===txt);
+ assert.match(settings().textContent,/Bass/);
+ assert.match(settings().textContent,/Zone 2 Quick Select/);
+ assert.match(settings().textContent,/Zone 2 HEOS/);
+ assert.ok(key("Main 2"));
+ assert.equal(key("Zone 2 B"),undefined);
+ await key("Main 2").listeners.click();
+ await key("Play").listeners.click();
+ assert.deepEqual(mockedCalls,[
+  ["select","select_option",{option:"Main 2",entity_id:mainPreset.entity_id}],
+  ["media_player","media_play",{entity_id:player.entity_id}]
+ ]);
+ delete plusStates[mainPreset.entity_id];
+ card._signature="";card.render();
+ assert.equal(key("Zone 2 B"),undefined);
+ assert.ok(key("Play"));
 });

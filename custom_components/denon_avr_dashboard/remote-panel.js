@@ -20,9 +20,14 @@
       return denon([s.entity_id,name(s),s.attributes?.manufacturer,e?.platform,d?.manufacturer,d?.model,d?.name,d?.name_by_user].join(" "));
     }).sort((a,b) => Number(secondary(name(a)+" "+a.entity_id))-Number(secondary(name(b)+" "+b.entity_id)) || name(a).localeCompare(name(b)));
   }
-  function related(states, entities, main, extra = [], hide = []) {
-    const device = entities.find(e => e.entity_id===main)?.device_id;
-    const ids = device ? entities.filter(e => e.device_id === device && !e.disabled_by).map(e => e.entity_id) : [];
+  function related(states, entities, main, extra = [], hide = [], devices = []) {
+    const selected = entities.find(e => e.entity_id === main);
+    const device = selected?.device_id;
+    // Denon AVR Plus puts receiver settings on direct child devices.
+    const children = new Set(device && selected.platform === "denonavr_plus"
+      ? devices.filter(d => d.via_device_id === device).map(d => d.id) : []);
+    const ids = device ? entities.filter(e => !e.disabled_by && (e.device_id === device ||
+      (e.platform === selected.platform && children.has(e.device_id)))).map(e => e.entity_id) : [];
     return uniq([...ids,...extra]).filter(id => id !== main && !hide.includes(id) && states[id]).map(id => states[id]);
   }
   function group(s) {
@@ -257,8 +262,11 @@
       }
       const picks=this.picks, primary=picks.filter(s=>!secondary(name(s)+" "+s.entity_id));
       const id=this._config.entity||this._selected||(primary.length===1?primary[0].entity_id:picks.length===1?picks[0].entity_id:"");
-      const s=this.states[id], items=related(this.states,this._entities,id,this._config.entities||[],this._config.hide_entities||[]);
-      const signature=JSON.stringify([id,s&&[s.state,s.attributes],items.map(x=>[x.entity_id,x.state,x.attributes]),picks.map(p=>[p.entity_id,name(p)]),this._registryStatus,this._error,this._config]);
+      const s=this.states[id], extra=this._config.entities||[], hide=this._config.hide_entities||[];
+      const items=related(this.states,this._entities,id,extra,hide,this._devices);
+      // Keep automatically discovered child settings (including Zone 2) out of the main remote.
+      const heroItems=related(this.states,this._entities,id,extra,hide);
+      const signature=JSON.stringify([id,s&&[s.state,s.attributes],items.map(x=>[x.entity_id,x.state,x.attributes]),heroItems.map(x=>x.entity_id),picks.map(p=>[p.entity_id,name(p)]),this._registryStatus,this._error,this._config]);
       if(signature===this._signature)return;this._signature=signature;
       const style=node("style");style.textContent=styles;
       const toolbar=node("header","toolbar"),menu=node("ha-menu-button");menu.hass=this._hass;menu.narrow=this._narrow;toolbar.append(menu,node("h1","","Denon AVR"));
@@ -276,7 +284,7 @@
       if(this._error){const err=node("div","error",this._error);err.setAttribute("role","alert");dashboard.append(err);}
       if(!s){dashboard.append(node("div","notice",this._registryStatus==="loading"?"Geräte werden gesucht …":"Kein Receiver ausgewählt oder nicht gefunden. Wähle einen vorhandenen Media Player oder setze entity in der Kartenkonfiguration."));}
       else{
-        const workspace=node("div","workspace"),settings=node("div","config-area");settings.append(node("h3","","Receiver-Einstellungen"));workspace.append(this.receiver(s,items),settings);dashboard.append(workspace);
+        const workspace=node("div","workspace"),settings=node("div","config-area");settings.append(node("h3","","Receiver-Einstellungen"));workspace.append(this.receiver(s,heroItems),settings);dashboard.append(workspace);
         const grouped=[["speaker","Lautsprecher & Pegel","mdi:speaker-multiple"],["sound","Audio & Audyssey","mdi:tune-variant"],["stream","HEOS & weitere Player","mdi:cast-audio"],["system","System & Schnellwahl","mdi:cog-outline"],["other","Weitere Entitäten","mdi:devices"]];
         const grid=node("div","grid");
         for(const [key,title,ico] of grouped){

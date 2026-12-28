@@ -21,7 +21,7 @@ Nur die bereits von den vorhandenen Entitäten unterstützten Funktionen werden 
 
 ## Installation über HACS
 
-1. Die bestehende Denon-&-Marantz-AVR-Integration muss eingerichtet sein.
+1. Eine bestehende Denon-&-Marantz-AVR-Integration oder Denon AVR Plus muss eingerichtet sein.
 2. HACS öffnen → Menü ⋮ → Benutzerdefinierte Repositories.
 3. Repository: `https://github.com/mksp1996/denon-avr-dashboard`.
 4. Kategorie **Integration** auswählen (nicht Dashboard).
@@ -48,7 +48,7 @@ Die Einstellungen der Integration lassen sich über **Geräte & Dienste → Deno
 - **AV-Receiver**: Optional eine bereits existierende `media_player`-Entität auswählen. Bei automatischer Erkennung und mehreren Kandidaten bietet das Panel eine Receiver-Auswahl.
 - **Weitere Entitäten**: Optionale vorhandene Einstellungen oder HEOS-Player, deren Gerätezuordnung vom Receiver abweicht.
 
-Die Zuordnung der automatischen Steuerelemente erfolgt anhand der Home-Assistant-Geräte-ID, nicht anhand geratener Entitätspräfixe. Zuschaltbare Media-Player-Funktionen werden anhand der Feature-Flags erkannt. `number`, `select`, `switch`, `button` und weitere `media_player`-Entitäten verwenden die bestehenden Dienste. Nicht vorhandene Funktionen werden nicht simuliert; nicht unterstützte Entitäten öffnen gegebenenfalls den Detaildialog.
+Die Zuordnung der automatischen Steuerelemente erfolgt anhand der Home-Assistant-Geräte-ID, nicht anhand geratener Entitätspräfixe. Bei Denon AVR Plus werden auch aktive, vorhandene Entitäten der direkt zugeordneten Untergeräte automatisch in den Receiver-Einstellungen berücksichtigt. Automatisch erkannte Untergeräte ändern die Schnellwahl und Wiedergabesteuerung der Hauptfernbedienung nicht. Zuschaltbare Media-Player-Funktionen werden anhand der Feature-Flags erkannt. `number`, `select`, `switch`, `button` und weitere `media_player`-Entitäten verwenden die bestehenden Dienste. Nicht vorhandene Funktionen werden nicht simuliert; nicht unterstützte Entitäten öffnen gegebenenfalls den Detaildialog.
 
 Bei eingeschränktem Zugriff auf Geräte-/Entitätsregistrierung können vorhandene Frontend-Registrierungsdaten und explizit ausgewählte Entitäten genutzt werden. Die Berechtigungen der angemeldeten Home-Assistant-Sitzung gelten unverändert.
 
