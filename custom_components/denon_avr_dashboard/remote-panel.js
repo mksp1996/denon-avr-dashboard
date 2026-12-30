@@ -1,7 +1,7 @@
-/* Denon AVR Dashboard · v2.0.0 · integrated remote panel */
+/* Denon AVR Dashboard · v2.1.0 · integrated remote panel */
 (() => {
   "use strict";
-  const VERSION = "2.0.0";
+  const VERSION = "2.1.0";
   const domain = id => id.split(".")[0];
   const available = s => !!s && s.state !== "unavailable" && (s.state !== "unknown" || ["button","input_button"].includes(domain(s.entity_id)));
   const name = s => s?.attributes?.friendly_name || s?.entity_id || "";
@@ -30,11 +30,22 @@
       (e.platform === selected.platform && children.has(e.device_id)))).map(e => e.entity_id) : [];
     return uniq([...ids,...extra]).filter(id => id !== main && !hide.includes(id) && states[id]).map(id => states[id]);
   }
+  function menuRemote(states, entities, devices, main, hide = []) {
+    const selected = entities.find(e => e.entity_id === main);
+    const device = devices.find(d => d.id === selected?.device_id);
+    if (!device || device.via_device_id || selected.platform !== "denonavr_plus" ||
+        secondary(name(states[main])+" "+main) || !available(states[main]) ||
+        ["off","standby"].includes(states[main].state)) return null;
+    const matches = entities.filter(e => e.device_id === device.id && e.platform === selected.platform &&
+      !e.disabled_by && !e.hidden_by && domain(e.entity_id) === "remote" && !hide.includes(e.entity_id) &&
+      available(states[e.entity_id]) && states[e.entity_id].state === "on");
+    return matches.length === 1 ? matches[0].entity_id : null;
+  }
   function group(s) {
     const key = normal(name(s)+" "+s.entity_id);
     if(domain(s.entity_id)==="media_player") return "stream";
     if(/(center|subwoofer|surround|front (left|right)|speaker|lautsprecher|kanal)/.test(key)) return "speaker";
-    if(/(audyssey|multeq|dynamic|dynamisch|dialog|restorer|audio delay|audio wieder|graphic eq|range compression|klang|sound|equalizer|\beq\b)/.test(key)) return "sound";
+    if(/(audyssey|multeq|dynamic|dynamisch|dialog|restorer|audio delay|audio wieder|graphic eq|range compression|klang|sound|equalizer|\bbass\b|\btreble\b|\btone control\b|\beq\b)/.test(key)) return "sound";
     if(/(sleep|timer|eco|bluetooth|quick select|quickselect|preset)/.test(key)) return "system";
     return "other";
   }
@@ -108,6 +119,9 @@
     .display .source-readout{font-weight:700;font-size:1.35rem;color:#c3f7e9;white-space:normal;overflow-wrap:anywhere}
     .readout{display:flex;justify-content:space-between;gap:8px;align-items:end;color:#91aaa8;font-size:.85rem}
     .readout strong{font-size:1.5rem;color:#c3f7e9;font-variant-numeric:tabular-nums}
+    .now-playing{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere;border-top:1px solid #50636d;padding-top:10px}
+    .now-playing img{width:48px;height:48px;object-fit:cover;border-radius:6px;flex-shrink:0}.now-playing div{min-width:0}
+    .menu-note{font-size:.77rem;line-height:1.4;color:#b5c2c9;margin-top:8px}
     .remote-caption{font-size:.77rem;letter-spacing:.09em;text-transform:uppercase;color:#b5c2c9;font-weight:650;margin:0 0 8px}
     .remote .button{border-radius:11px;background:linear-gradient(#3c4d59,#2c3b46);border:1px solid #536673;box-shadow:0 3px 0 #101920;min-height:46px;color:#f2f7f8;font-size:.84rem;text-align:center;padding:11px 8px}
     .remote .button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
@@ -168,7 +182,7 @@
       }catch(e){this._error=e?.message||"Steuerung fehlgeschlagen.";}
       finally{this._busy=false;this._signature="";this.render();}
     }
-    receiver(s,items){
+    receiver(s,items,menuId=null){
       const a=s.attributes||{},id=s.entity_id,ok=available(s),on=ok&&!["off","standby"].includes(s.state);
       const remote=node("section","hero remote");remote.setAttribute("aria-label","AV-Receiver Fernbedienung");
       const top=node("div","top"),head=node("div");
@@ -178,7 +192,18 @@
       powerButton.classList.add("power");if(on)powerButton.classList.add("on");powerButton.setAttribute("aria-label",on?"Receiver ausschalten":"Receiver einschalten");powerButton.title=on?"Ausschalten":"Einschalten";
       top.append(head,powerButton);remote.append(top);
       const screen=node("div","display"),readout=node("div","readout");screen.append(node("div","muted","AKTUELLER EINGANG"),node("div","source-readout",on?(a.source||"—"):label(s.state)));
-      readout.append(node("span","",a.sound_mode||"—"),node("strong","",Number.isFinite(a.volume_level)&&on?Math.round(a.volume_level*100)+" %":"—"));screen.append(readout);remote.append(screen);
+      const volText=on&&Number.isFinite(a.volume_db)?a.volume_db.toLocaleString("de-DE",{maximumFractionDigits:2})+" dB":on&&Number.isFinite(a.volume_level)?Math.round(a.volume_level*100)+" %":"—";
+      readout.append(node("span","",a.sound_mode||"—"),node("strong","",volText));screen.append(readout);
+      if(on&&Number.isFinite(a.max_volume_db))screen.append(node("div","muted","Max. "+a.max_volume_db.toLocaleString("de-DE",{maximumFractionDigits:2})+" dB"));
+      const title=typeof a.media_title==="string"?a.media_title.trim():"",artist=typeof a.media_artist==="string"?a.media_artist.trim():"";
+      const picture=typeof a.entity_picture==="string"&&/^\/(?![\/\\])/.test(a.entity_picture)&&!a.entity_picture.includes("\\")&&!/[\x00-\x20\x7f]/.test(a.entity_picture)?a.entity_picture:"";
+      if(on&&(title||artist||picture)){
+        const now=node("div","now-playing"),details=node("div");
+        if(picture){const img=node("img");img.setAttribute("src",picture);img.setAttribute("alt","");img.setAttribute("loading","lazy");now.append(img);}
+        if(title)details.append(node("div","",title));if(artist)details.append(node("div","muted",artist));
+        now.append(details);screen.append(now);
+      }
+      remote.append(screen);
       const block=(caption)=>{const box=node("div");box.append(node("div","remote-caption",caption));return box;};
       const source=block("Eingangsquelle");
       if(feature(s,2048)&&Array.isArray(a.source_list)&&a.source_list.length){
@@ -217,6 +242,15 @@
         if(feature(stream,32))transportKeys.append(button("Weiter","mdi:skip-next",()=>this.call(sid,"media_next_track"),!playOk));
         if(feature(stream,4096))transportKeys.append(button("Stop","mdi:stop",()=>this.call(sid,"media_stop"),!playOk));
         transport.append(transportKeys);remote.append(transport);
+      }
+      if(menuId){
+        const menu=block("Receiver-Menü"),menuKeys=node("div","keys");
+        const commands=[["Info","info"],["↑","up"],["Option","option"],["←","left"],["OK","enter"],["→","right"],["Zurück","back"],["↓","down"],["Setup","setup_menu_on"],["Setup schließen","setup_menu_off"]];
+        commands.forEach(([caption,command])=>menuKeys.append(button(caption,null,()=>{
+          if(this._hass.services?.remote?.send_command&&menuRemote(this.states,this._entities,this._devices,id,this._config.hide_entities||[])===menuId)
+            return this.call(menuId,"send_command",{command:[command]});
+        })));
+        menu.append(menuKeys,node("div","menu-note","Experimentell: Tasten sind modellabhängig und nicht an einem echten AVR getestet."));remote.append(menu);
       }
       const bottom=node("div","actions");bottom.append(button("Gerätedetails","mdi:information-outline",()=>this.more(id)));remote.append(bottom);
       return remote;
@@ -264,9 +298,14 @@
       const id=this._config.entity||this._selected||(primary.length===1?primary[0].entity_id:picks.length===1?picks[0].entity_id:"");
       const s=this.states[id], extra=this._config.entities||[], hide=this._config.hide_entities||[];
       const items=related(this.states,this._entities,id,extra,hide,this._devices);
-      // Keep automatically discovered child settings (including Zone 2) out of the main remote.
-      const heroItems=related(this.states,this._entities,id,extra,hide);
-      const signature=JSON.stringify([id,s&&[s.state,s.attributes],items.map(x=>[x.entity_id,x.state,x.attributes]),heroItems.map(x=>x.entity_id),picks.map(p=>[p.entity_id,name(p)]),this._registryStatus,this._error,this._config]);
+      // Child zones remain explicit settings, never main-remote shortcuts.
+      const selected=this._entities.find(e=>e.entity_id===id);
+      const childIds=new Set(selected?.device_id&&selected.platform==="denonavr_plus"?
+        this._devices.filter(d=>d.via_device_id===selected.device_id).map(d=>d.id):[]);
+      const heroExtra=extra.filter(eid=>!childIds.has(this._entities.find(e=>e.entity_id===eid)?.device_id));
+      const heroItems=related(this.states,this._entities,id,heroExtra,hide);
+      const menuId=this._hass.services?.remote?.send_command?menuRemote(this.states,this._entities,this._devices,id,hide):null;
+      const signature=JSON.stringify([id,s&&[s.state,s.attributes],items.map(x=>[x.entity_id,x.state,x.attributes]),heroItems.map(x=>x.entity_id),menuId,picks.map(p=>[p.entity_id,name(p)]),this._registryStatus,this._error,this._config]);
       if(signature===this._signature)return;this._signature=signature;
       const style=node("style");style.textContent=styles;
       const toolbar=node("header","toolbar"),menu=node("ha-menu-button");menu.hass=this._hass;menu.narrow=this._narrow;toolbar.append(menu,node("h1","","Denon AVR"));
@@ -284,7 +323,7 @@
       if(this._error){const err=node("div","error",this._error);err.setAttribute("role","alert");dashboard.append(err);}
       if(!s){dashboard.append(node("div","notice",this._registryStatus==="loading"?"Geräte werden gesucht …":"Kein Receiver ausgewählt oder nicht gefunden. Wähle einen vorhandenen Media Player oder setze entity in der Kartenkonfiguration."));}
       else{
-        const workspace=node("div","workspace"),settings=node("div","config-area");settings.append(node("h3","","Receiver-Einstellungen"));workspace.append(this.receiver(s,heroItems),settings);dashboard.append(workspace);
+        const workspace=node("div","workspace"),settings=node("div","config-area");settings.append(node("h3","","Receiver-Einstellungen"));workspace.append(this.receiver(s,heroItems,menuId),settings);dashboard.append(workspace);
         const grouped=[["speaker","Lautsprecher & Pegel","mdi:speaker-multiple"],["sound","Audio & Audyssey","mdi:tune-variant"],["stream","HEOS & weitere Player","mdi:cast-audio"],["system","System & Schnellwahl","mdi:cog-outline"],["other","Weitere Entitäten","mdi:devices"]];
         const grid=node("div","grid");
         for(const [key,title,ico] of grouped){
@@ -298,5 +337,5 @@
     }
   }
   if(!customElements.get("denon-avr-remote-panel"))customElements.define("denon-avr-remote-panel",DenonAvrPanel);
-  if(typeof module!=="undefined"&&module.exports)module.exports={candidates,related,group,available,feature,DenonAvrPanel};
+  if(typeof module!=="undefined"&&module.exports)module.exports={candidates,related,group,available,feature,menuRemote,DenonAvrPanel};
 })();

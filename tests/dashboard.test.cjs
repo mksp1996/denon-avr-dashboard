@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 global.HTMLElement=class {};
 global.customElements={get:()=>undefined,define:()=>{}};
 global.window={};
-const {candidates,related,group,available,feature,DenonAvrPanel}=require("../custom_components/denon_avr_dashboard/remote-panel.js");
+const {candidates,related,group,available,feature,menuRemote,DenonAvrPanel}=require("../custom_components/denon_avr_dashboard/remote-panel.js");
 const state=(entity_id, friendly_name, state="on", attrs={})=>({entity_id,state,attributes:{friendly_name,...attrs}});
 const states=Object.fromEntries([
  state("media_player.receiver","Wohnzimmer"),
@@ -54,6 +54,9 @@ test("groups representative settings",()=>{
  assert.equal(group(states["button.refresh"]),"sound");
  assert.equal(group(states["media_player.stream"]),"stream");
  assert.equal(group(state("number.sleep_timer","Sleep timer")),"system");
+ assert.equal(group(state("number.bass","Bass")),"sound");
+ assert.equal(group(state("number.treble","Höhen")),"sound");
+ assert.equal(group(state("switch.tone_control","Klangregelung")),"sound");
 });
 test("unavailable values, button unknown state, feature flags",()=>{
  assert.equal(available(state("number.x","X","unknown")),false);
@@ -114,12 +117,13 @@ test("remote panel renders a real power button, source keys, mute and existing s
  const zonePreset=state("select.zone2_quick_select","Zone 2 Quick Select","Zone 2 A",{options:["Zone 2 A","Zone 2 B"]});
  const zonePlayer=state("media_player.zone2_heos","Zone 2 HEOS","on",{supported_features:16384});
  const bass=state("number.bass","Bass","0",{min:-6,max:6,step:1});
- const player={...main,attributes:{...main.attributes,supported_features:main.attributes.supported_features+16384}};
- const entries=[zonePreset,zonePlayer,bass,mainPreset,player];
+ const player={...main,attributes:{...main.attributes,supported_features:main.attributes.supported_features+16384,volume_db:-42.5,max_volume_db:10,media_title:"Main Track",media_artist:"Main Artist",entity_picture:"/api/media_player_proxy/media_player.receiver"}};
+ const mainRemote=state("remote.main","AVR Menu","on"), zoneRemote=state("remote.zone2","Zone 2 Menu","on");
+ const entries=[zonePreset,zonePlayer,bass,mainPreset,player,mainRemote,zoneRemote];
  const plusStates=Object.fromEntries(entries.map(s=>[s.entity_id,s]));
- const plusRegistry=entries.map(s=>({entity_id:s.entity_id,device_id:s===player||s===mainPreset?"receiver":s===bass?"audio":"zone2",platform:"denonavr_plus",disabled_by:null}));
+ const plusRegistry=entries.map(s=>({entity_id:s.entity_id,device_id:s===player||s===mainPreset||s===mainRemote?"receiver":s===bass?"audio":"zone2",platform:"denonavr_plus",disabled_by:null}));
  const mockedCalls=[];
- Object.assign(card,{_hass:{states:plusStates,services:{select:{select_option:{}},media_player:{media_play:{}}},callService:async(...a)=>mockedCalls.push(a)},_registryStatus:"ready",_entities:plusRegistry,_devices:[{id:"receiver"},{id:"audio",via_device_id:"receiver"},{id:"zone2",via_device_id:"receiver"}],_config:{entity:player.entity_id},_signature:"",shadowRoot:new MockNode("root")});
+ Object.assign(card,{_hass:{states:plusStates,services:{select:{select_option:{}},media_player:{media_play:{}},remote:{send_command:{}}},callService:async(...a)=>mockedCalls.push(a)},_registryStatus:"ready",_entities:plusRegistry,_devices:[{id:"receiver"},{id:"audio",via_device_id:"receiver"},{id:"zone2",via_device_id:"receiver"}],_config:{entity:player.entity_id,entities:[zonePreset.entity_id,zonePlayer.entity_id,zoneRemote.entity_id]},_signature:"",shadowRoot:new MockNode("root")});
  card.render();
  const hero=()=>card.shadowRoot.find(x=>x.className==="hero remote");
  const settings=()=>card.shadowRoot.find(x=>x.className==="config-area");
@@ -128,10 +132,17 @@ test("remote panel renders a real power button, source keys, mute and existing s
  assert.match(settings().textContent,/Zone 2 Quick Select/);
  assert.match(settings().textContent,/Zone 2 HEOS/);
  assert.ok(key("Main 2"));
+ assert.match(hero().textContent,/-42,5 dB/);
+ assert.match(hero().textContent,/Max\. 10 dB/);
+ assert.match(hero().textContent,/Main TrackMain Artist/);
+ assert.equal(hero().find(x=>x.tagName==="IMG").attributes.src,"/api/media_player_proxy/media_player.receiver");
+ assert.ok(key("Setup"));
+ await key("Setup").listeners.click();
  assert.equal(key("Zone 2 B"),undefined);
  await key("Main 2").listeners.click();
  await key("Play").listeners.click();
  assert.deepEqual(mockedCalls,[
+  ["remote","send_command",{command:["setup_menu_on"],entity_id:mainRemote.entity_id}],
   ["select","select_option",{option:"Main 2",entity_id:mainPreset.entity_id}],
   ["media_player","media_play",{entity_id:player.entity_id}]
  ]);
@@ -139,4 +150,20 @@ test("remote panel renders a real power button, source keys, mute and existing s
  card._signature="";card.render();
  assert.equal(key("Zone 2 B"),undefined);
  assert.ok(key("Play"));
+ card._hass.services.remote={};card._signature="";card.render();assert.equal(key("Setup"),undefined);
+ card._hass.services.remote={send_command:{}};plusStates[mainRemote.entity_id].state="off";card._signature="";card.render();assert.equal(key("Setup"),undefined);
+ player.attributes.volume_db=null;player.attributes.entity_picture="//example.com/x";card._signature="";card.render();assert.match(hero().textContent,/35 %/);assert.equal(hero().find(x=>x.tagName==="IMG"),undefined);
+});
+
+test("menu requires exactly one available same-device Denon AVR Plus remote",()=>{
+ const mp="media_player.main",rem="remote.main",child="remote.child";
+ const states={ [mp]:state(mp,"AVR","on"),[rem]:state(rem,"Main remote","on"),[child]:state(child,"Child remote","on")};
+ const entities=[{entity_id:mp,device_id:"main",platform:"denonavr_plus"},{entity_id:rem,device_id:"main",platform:"denonavr_plus"},{entity_id:child,device_id:"child",platform:"denonavr_plus"}];
+ const devices=[{id:"main"},{id:"child",via_device_id:"main"}];
+ assert.equal(menuRemote(states,entities,devices,mp),rem);
+ assert.equal(menuRemote(states,entities,devices,mp,[rem]),null);
+ assert.equal(menuRemote(states,entities,[],mp),null);
+ assert.equal(menuRemote(states,entities.map(e=>e.entity_id===rem?{...e,disabled_by:"user"}:e),devices,mp),null);
+ assert.equal(menuRemote(states,entities.map(e=>e.entity_id===child?{...e,device_id:"main"}:e),devices,mp),null);
+ states[mp].state="off";assert.equal(menuRemote(states,entities,devices,mp),null);
 });

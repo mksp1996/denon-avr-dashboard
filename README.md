@@ -1,4 +1,4 @@
-# Denon AVR Dashboard · 2.0.0
+# Denon AVR Dashboard · 2.1.0
 
 **Eigenständige Home-Assistant-Integration (HACS) mit fest integriertem Fernbedienungsdashboard.** Für bereits eingerichtete Denon- und Marantz-Receiver, beispielsweise den AVR-S660H über „Denon & Marantz AVR“.
 
@@ -8,11 +8,12 @@ Die Integration fügt automatisch den Menüpunkt **Denon AVR** in der Seitenleis
 
 Die Bedienoberfläche ist einer digitalen AV-Fernbedienung nachempfunden:
 
-- Zentrales Receiver-Display mit Quelle, Klangmodus, Zustand und Lautstärke.
+- Zentrales Receiver-Display mit Quelle, Klangmodus, Zustand, Lautstärke und vorhandenen Titel-/Interpreteninformationen. Die gemeldeten dB-Werte werden ohne Umrechnung angezeigt; Cover werden nur über lokale HA-Pfade geladen.
 - Große Power-Taste, direkte Eingangstasten und Klangmodus-Tasten.
 - Lautstärke-Rocker, Stummschaltung, Schieberegler.
 - Schnellwahl (Quick Select) und HEOS-Wiedergabetasten, sofern verfügbar.
-- Rechts neben der Fernbedienung (mobil darunter): vorhandene Lautsprecherpegel, Audyssey/MultEQ, Dialog, Delay, Restorer, EQ, Bluetooth, ECO, Sleep-Timer und weitere Einstellungen.
+- Optionales Menü-Steuerkreuz, wenn eine aktive, eindeutig demselben Denon-AVR-Plus-Hauptgerät zugeordnete Remote-Entität vorhanden ist. Die Tasten sind modellabhängig und experimentell; ein Praxistest steht aus.
+- Rechts neben der Fernbedienung (mobil darunter): vorhandene Lautsprecherpegel, Bass, Höhen, Klangregelung, Audyssey/MultEQ, Dialog, Delay, Restorer, EQ, Bluetooth, ECO, Sleep-Timer und weitere Einstellungen.
 - Live-Status und native Home-Assistant-Detaildialoge.
 
 **Keine neuen Geräte, Receiver-Entitäten, Helfer, Sensoren oder Dienste.** Die Erweiterung nutzt ausschließlich bestehende Home-Assistant-Entitäten und die regulären HA-Dienste. Sie kommuniziert nicht direkt mit dem Receiver, benötigt keine separaten Zugangsdaten und verwendet keine externe Cloud.
